@@ -1,0 +1,354 @@
+{
+  "title": "Crypto Analysis Agent",
+  "uid": "crypto-agent-main",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": { "from": "now-1h", "to": "now" },
+  "tags": ["crypto-agent"],
+  "templating": {
+    "list": [
+      {
+        "name": "node",
+        "type": "query",
+        "datasource": "Prometheus",
+        "query": "label_values(crypto_agent_workflow_node_duration_seconds_count, node)",
+        "refresh": 2,
+        "includeAll": true,
+        "allValue": ".*",
+        "label": "Workflow Node"
+      },
+      {
+        "name": "tool",
+        "type": "query",
+        "datasource": "Prometheus",
+        "query": "label_values(crypto_agent_tool_calls_total, tool)",
+        "refresh": 2,
+        "includeAll": true,
+        "allValue": ".*",
+        "label": "Tool"
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Overview",
+      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 1 },
+      "collapsed": false
+    },
+    {
+      "id": 2,
+      "title": "Active Requests",
+      "type": "stat",
+      "gridPos": { "x": 0, "y": 1, "w": 4, "h": 4 },
+      "options": { "colorMode": "background", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [
+            { "color": "green", "value": 0 },
+            { "color": "yellow", "value": 5 },
+            { "color": "red", "value": 20 }
+          ]}
+        }
+      },
+      "targets": [{ "datasource": "Prometheus", "expr": "crypto_agent_active_requests", "legendFormat": "active" }]
+    },
+    {
+      "id": 3,
+      "title": "Request Rate (req/min)",
+      "type": "stat",
+      "gridPos": { "x": 4, "y": 1, "w": 4, "h": 4 },
+      "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "fieldConfig": { "defaults": { "unit": "reqpm", "color": { "mode": "palette-classic" } } },
+      "targets": [{ "datasource": "Prometheus", "expr": "rate(crypto_agent_requests_total[5m]) * 60", "legendFormat": "req/min" }]
+    },
+    {
+      "id": 4,
+      "title": "Request Success Rate",
+      "type": "stat",
+      "gridPos": { "x": 8, "y": 1, "w": 4, "h": 4 },
+      "options": { "colorMode": "background", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [
+            { "color": "red", "value": 0 },
+            { "color": "yellow", "value": 0.9 },
+            { "color": "green", "value": 0.98 }
+          ]}
+        }
+      },
+      "targets": [{
+        "datasource": "Prometheus",
+        "expr": "rate(crypto_agent_requests_total{status='ok'}[5m]) / (rate(crypto_agent_requests_total[5m]) + 1e-9)",
+        "legendFormat": "success rate"
+      }]
+    },
+    {
+      "id": 5,
+      "title": "P95 Request Latency",
+      "type": "stat",
+      "gridPos": { "x": 12, "y": 1, "w": 4, "h": 4 },
+      "options": { "colorMode": "background", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [
+            { "color": "green", "value": 0 },
+            { "color": "yellow", "value": 30 },
+            { "color": "red", "value": 120 }
+          ]}
+        }
+      },
+      "targets": [{
+        "datasource": "Prometheus",
+        "expr": "histogram_quantile(0.95, rate(crypto_agent_request_duration_seconds_bucket[5m]))",
+        "legendFormat": "p95"
+      }]
+    },
+    {
+      "id": 6,
+      "title": "Reflect Retries / min",
+      "type": "stat",
+      "gridPos": { "x": 16, "y": 1, "w": 4, "h": 4 },
+      "options": { "colorMode": "background", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [
+            { "color": "green", "value": 0 },
+            { "color": "yellow", "value": 2 },
+            { "color": "red", "value": 5 }
+          ]}
+        }
+      },
+      "targets": [{ "datasource": "Prometheus", "expr": "rate(crypto_agent_reflect_retries_total[5m]) * 60", "legendFormat": "retries/min" }]
+    },
+    {
+      "id": 7,
+      "title": "Request Latency Histogram",
+      "type": "histogram",
+      "gridPos": { "x": 0, "y": 5, "w": 12, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "s" } },
+      "options": { "fillOpacity": 60 },
+      "targets": [{
+        "datasource": "Prometheus",
+        "expr": "rate(crypto_agent_request_duration_seconds_bucket[5m])",
+        "legendFormat": "{{le}}"
+      }]
+    },
+    {
+      "id": 8,
+      "title": "Requests Total by Status",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 5, "w": 12, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "lineWidth": 2 } } },
+      "targets": [{
+        "datasource": "Prometheus",
+        "expr": "rate(crypto_agent_requests_total[2m])",
+        "legendFormat": "{{status}}"
+      }]
+    },
+
+    {
+      "id": 10,
+      "type": "row",
+      "title": "Workflow Nodes",
+      "gridPos": { "x": 0, "y": 13, "w": 24, "h": 1 },
+      "collapsed": false
+    },
+    {
+      "id": 11,
+      "title": "Node P50 / P95 Latency",
+      "type": "bargauge",
+      "gridPos": { "x": 0, "y": 14, "w": 12, "h": 8 },
+      "options": { "orientation": "horizontal", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "fieldConfig": { "defaults": { "unit": "s", "color": { "mode": "palette-classic" } } },
+      "targets": [
+        {
+          "datasource": "Prometheus",
+          "expr": "histogram_quantile(0.50, rate(crypto_agent_workflow_node_duration_seconds_bucket[5m]))",
+          "legendFormat": "p50 {{node}}"
+        },
+        {
+          "datasource": "Prometheus",
+          "expr": "histogram_quantile(0.95, rate(crypto_agent_workflow_node_duration_seconds_bucket[5m]))",
+          "legendFormat": "p95 {{node}}"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Node Error Rate",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 14, "w": 12, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "lineWidth": 2, "fillOpacity": 10 } } },
+      "targets": [{
+        "datasource": "Prometheus",
+        "expr": "rate(crypto_agent_workflow_node_errors_total[5m])",
+        "legendFormat": "{{node}} (optional={{optional}})"
+      }]
+    },
+    {
+      "id": 13,
+      "title": "Node Skip Rate",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 22, "w": 12, "h": 6 },
+      "fieldConfig": { "defaults": { "unit": "short" } },
+      "targets": [{
+        "datasource": "Prometheus",
+        "expr": "rate(crypto_agent_workflow_node_skips_total[5m])",
+        "legendFormat": "{{node}}"
+      }]
+    },
+    {
+      "id": 14,
+      "title": "SubPlan Outcomes",
+      "type": "piechart",
+      "gridPos": { "x": 12, "y": 22, "w": 12, "h": 6 },
+      "options": { "pieType": "donut", "legend": { "displayMode": "table", "placement": "right" } },
+      "targets": [{
+        "datasource": "Prometheus",
+        "expr": "increase(crypto_agent_subplan_total[1h])",
+        "legendFormat": "{{status}}"
+      }]
+    },
+
+    {
+      "id": 20,
+      "type": "row",
+      "title": "Tool Calls & Circuit Breakers",
+      "gridPos": { "x": 0, "y": 28, "w": 24, "h": 1 },
+      "collapsed": false
+    },
+    {
+      "id": 21,
+      "title": "Tool Call Rate by Status",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 29, "w": 12, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "reqps", "custom": { "lineWidth": 2, "fillOpacity": 5 } } },
+      "targets": [{
+        "datasource": "Prometheus",
+        "expr": "rate(crypto_agent_tool_calls_total[2m])",
+        "legendFormat": "{{tool}} / {{status}}"
+      }]
+    },
+    {
+      "id": 22,
+      "title": "Tool P95 Latency",
+      "type": "bargauge",
+      "gridPos": { "x": 12, "y": 29, "w": 12, "h": 8 },
+      "options": { "orientation": "horizontal", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "fieldConfig": { "defaults": { "unit": "s", "color": { "mode": "palette-classic" } } },
+      "targets": [{
+        "datasource": "Prometheus",
+        "expr": "histogram_quantile(0.95, rate(crypto_agent_tool_duration_seconds_bucket[5m]))",
+        "legendFormat": "{{tool}}"
+      }]
+    },
+    {
+      "id": 23,
+      "title": "Circuit Breaker State (0=closed 1=half-open 2=open)",
+      "type": "stat",
+      "gridPos": { "x": 0, "y": 37, "w": 24, "h": 4 },
+      "options": {
+        "colorMode": "background",
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "orientation": "horizontal"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [
+            { "color": "green", "value": 0 },
+            { "color": "yellow", "value": 1 },
+            { "color": "red", "value": 2 }
+          ]},
+          "mappings": [
+            { "type": "value", "options": { "0": { "text": "CLOSED" }, "1": { "text": "HALF-OPEN" }, "2": { "text": "OPEN" } } }
+          ]
+        }
+      },
+      "targets": [{
+        "datasource": "Prometheus",
+        "expr": "crypto_agent_circuit_state",
+        "legendFormat": "{{tool}}"
+      }]
+    },
+    {
+      "id": 24,
+      "title": "Rate Limit Hits / min",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 41, "w": 12, "h": 6 },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "lineWidth": 2 } } },
+      "targets": [{
+        "datasource": "Prometheus",
+        "expr": "rate(crypto_agent_rate_limit_hits_total[1m]) * 60",
+        "legendFormat": "{{tool}}"
+      }]
+    },
+
+    {
+      "id": 30,
+      "type": "row",
+      "title": "LLM Usage & Report Quality",
+      "gridPos": { "x": 0, "y": 47, "w": 24, "h": 1 },
+      "collapsed": false
+    },
+    {
+      "id": 31,
+      "title": "LLM Calls / min by Purpose",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 48, "w": 12, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "lineWidth": 2, "fillOpacity": 5 } } },
+      "targets": [{
+        "datasource": "Prometheus",
+        "expr": "rate(crypto_agent_llm_calls_total[2m]) * 60",
+        "legendFormat": "{{purpose}} / {{model}}"
+      }]
+    },
+    {
+      "id": 32,
+      "title": "LLM Tokens / min",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 48, "w": 12, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "lineWidth": 2, "fillOpacity": 5 } } },
+      "targets": [{
+        "datasource": "Prometheus",
+        "expr": "rate(crypto_agent_llm_tokens_total[2m]) * 60",
+        "legendFormat": "{{purpose}} / {{direction}}"
+      }]
+    },
+    {
+      "id": 33,
+      "title": "Reflect Score Distribution",
+      "type": "histogram",
+      "gridPos": { "x": 0, "y": 56, "w": 12, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "short" } },
+      "options": { "fillOpacity": 60, "bucketSize": "auto" },
+      "targets": [{
+        "datasource": "Prometheus",
+        "expr": "rate(crypto_agent_reflect_score_bucket[10m])",
+        "legendFormat": "{{le}}"
+      }]
+    },
+    {
+      "id": 34,
+      "title": "Reflect Retry Reasons",
+      "type": "piechart",
+      "gridPos": { "x": 12, "y": 56, "w": 12, "h": 8 },
+      "options": { "pieType": "donut", "legend": { "displayMode": "table", "placement": "right" } },
+      "targets": [{
+        "datasource": "Prometheus",
+        "expr": "increase(crypto_agent_reflect_retries_total[1h])",
+        "legendFormat": "{{reason}}"
+      }]
+    }
+  ]
+}
+

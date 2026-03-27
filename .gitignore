@@ -1,0 +1,16 @@
+# Binary
+crypto-analysis-agent
+/bin/
+
+# Environment - DO NOT commit real keys
+.env
+
+# Go
+vendor/
+*.test
+*.out
+coverage.html
+
+# OS
+.DS_Store
+
